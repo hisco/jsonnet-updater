@@ -1,6 +1,6 @@
 {
   "name": "@hiscojs/jsonnet-updater",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "Type-safe, immutable Jsonnet updates with local variable management, function definitions, comment preservation, and advanced array merging strategies",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -15,7 +15,12 @@
     "test:watch": "jest --watch",
     "clean": "rm -rf dist src-peggy/generated",
     "example:basic": "npm run build && npx ts-node examples-peggy/basic-usage.ts",
-    "example:advanced": "npm run build && npx ts-node examples-peggy/advanced-usage.ts"
+    "example:advanced": "npm run build && npx ts-node examples-peggy/advanced-usage.ts",
+    "example:appproject": "npm run build && npx ts-node examples-peggy/appproject-generator.ts",
+    "example:appproject-programmatic": "npm run build && npx ts-node examples-peggy/programmatic-appproject.ts",
+    "example:appproject-formatted": "npm run build && npx ts-node examples-peggy/appproject-with-formatting.ts",
+    "example:object-api": "npm run build && npx ts-node examples-peggy/object-api-example.ts",
+    "example:generate-exact": "npm run build && npx ts-node examples-peggy/generate-exact-appproject.ts"
   },
   "keywords": [
     "jsonnet",

@@ -262,11 +262,20 @@ export class CodeGenerator {
       return '[]';
     }
 
-    if (node.elements.length === 1 || this.isSimpleArray(node)) {
+    // Check formatting hint: explicit multiline control
+    const shouldBeInline = node.forceMultiline === false;
+    const shouldBeMultiline = node.forceMultiline === true;
+
+    // Determine format: respect explicit hint, otherwise use heuristic
+    const useInlineFormat = shouldBeInline ||
+      (!shouldBeMultiline && (node.elements.length === 1 || this.isSimpleArray(node)));
+
+    if (useInlineFormat) {
       const elements = node.elements.map(e => this.generateNode(e)).join(', ');
       return `[${elements}]`;
     }
 
+    // Multi-line format
     let output = '[\n';
     this.indentLevel++;
 

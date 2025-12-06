@@ -261,3 +261,17 @@ function convertValueToAST(value: any): ASTNode {
 export * from './ast/types';
 export { CodeGenerator, FormatOptions } from './generator/code-generator';
 export { parseJsonnet } from './parser';
+
+// Export AST builders for programmatic template generation
+export * as builders from './builders';
+
+// Export high-level JavaScript-native API (similar to yaml-updater's addInstructions)
+export {
+  objectToJsonnet,
+  addInstructions,
+  identifier,
+  extVar,
+  concat,
+  type JsonnetInstructions,
+  type LocalDef,
+} from './helpers/object-to-ast';

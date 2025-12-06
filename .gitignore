@@ -12,3 +12,14 @@ legacy/
 
 # Peggy generated parser
 src-peggy/generated/
+
+# Generated example outputs (created when running examples)
+generated-*.jsonnet
+
+# Temporary documentation files (consolidated into README.md)
+PROGRAMMATIC_GENERATION.md
+QUICK_START_APPPROJECT.md
+README_APPPROJECT.md
+APPPROJECT_EXAMPLE.md
+SOLUTION_SUMMARY.md
+FORMATTING_CONTROL.md

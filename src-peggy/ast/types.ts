@@ -90,6 +90,8 @@ export interface ObjectField extends ASTNode {
 export interface ArrayNode extends ASTNode {
   type: 'Array';
   elements: ASTNode[];
+  // Formatting hint: force multi-line even if elements are simple
+  forceMultiline?: boolean;
 }
 
 // Expressions

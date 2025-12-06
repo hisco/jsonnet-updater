@@ -863,6 +863,248 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 MIT
 
+## Programmatic Generation
+
+For cases where you need to **generate Jsonnet from scratch** rather than update existing files, the library provides two approaches:
+
+### 1. JavaScript-Native API (Recommended ⭐)
+
+Write plain JavaScript objects and use helpers only when needed - similar to `yaml-updater`'s `addInstructions`.
+
+```typescript
+import {
+  objectToJsonnet,
+  identifier,
+  extVar,
+  concat,
+  addInstructions,
+} from '@hiscojs/jsonnet-updater';
+
+const template = objectToJsonnet(
+  {
+    apiVersion: 'argoproj.io/v1alpha1',
+    kind: 'AppProject',
+    metadata: {
+      name: identifier('projectName'), // Variable reference
+      namespace: 'argocd',
+    },
+    spec: {
+      description: concat('Project: ', identifier('projectName')), // String concatenation
+      sourceRepos: ['*'],
+
+      // Explicit array formatting control (like yaml-updater)
+      ...addInstructions({ prop: 'destinations', multiline: true }),
+      destinations: [
+        {
+          server: identifier('clusterAddress'),
+          namespace: '*',
+        },
+      ],
+    },
+  },
+  {
+    locals: [
+      { name: 'projectName', value: extVar('projectName') },
+      { name: 'clusterAddress', value: extVar('clusterAddress') },
+    ],
+  }
+);
+
+// Output:
+// {
+//   local projectName = std.extVar("projectName");
+//   local clusterAddress = std.extVar("clusterAddress");
+//
+//   apiVersion: "argoproj.io/v1alpha1",
+//   kind: "AppProject",
+//   metadata: {
+//     name: projectName,
+//     namespace: "argocd",
+//   },
+//   spec: {
+//     description: "Project: " + projectName,
+//     sourceRepos: ["*"],
+//     destinations: [
+//       {
+//         server: clusterAddress,
+//         namespace: "*",
+//       },
+//     ],
+//   },
+// }
+```
+
+**Helpers:**
+- `identifier(name)` - Variable reference: `identifier('var')` → `var`
+- `extVar(name)` - External variable: `extVar('name')` → `std.extVar("name")`
+- `concat(left, right)` - String concatenation: `concat('a', 'b')` → `"a" + "b"`
+- `addInstructions({ prop, multiline })` - Array formatting control (like yaml-updater)
+
+See [OBJECT_API.md](OBJECT_API.md) for complete documentation.
+
+### 2. AST Builders (Low-Level)
+
+For cases where you need to **generate Jsonnet from scratch** rather than update existing files, the library provides AST builder helpers.
+
+### Quick Example
+
+```typescript
+import { generate, Document } from '@hiscojs/jsonnet-updater';
+import * as b from '@hiscojs/jsonnet-updater/builders';
+
+// Build the AST
+const ast: Document = {
+  type: 'Document',
+  body: b.object(
+    [
+      b.field('apiVersion', b.string('v1')),
+      b.field('kind', b.string('ConfigMap')),
+      b.field('metadata', b.object([
+        b.field('name', b.identifier('appName')),
+        b.field('namespace', b.string('default')),
+      ])),
+      b.field('data', b.object([
+        b.field('config.json', b.string('{"key": "value"}')),
+      ])),
+    ],
+    // Local variables (second parameter)
+    [
+      b.local('appName', b.extVar('appName')),
+    ]
+  ),
+};
+
+// Generate Jsonnet code
+const result = generate(ast, {
+  indent: '  ',
+  trailingCommas: true,
+});
+
+console.log(result);
+// Output:
+// {
+//   local appName = std.extVar("appName");
+//
+//   apiVersion: "v1",
+//   kind: "ConfigMap",
+//   metadata: {
+//     name: appName,
+//     namespace: "default",
+//   },
+//   data: {
+//     "config.json": "{\"key\": \"value\"}",
+//   },
+// }
+```
+
+### Builder API
+
+| Builder | Output | Description |
+|---------|--------|-------------|
+| `b.string('text')` | `"text"` | String literal |
+| `b.number(42)` | `42` | Number literal |
+| `b.boolean(true)` | `true` | Boolean literal |
+| `b.identifier('name')` | `name` | Variable reference |
+| `b.extVar('var')` | `std.extVar("var")` | External variable |
+| `b.object([...])` | `{ ... }` | Object |
+| `b.array([...])` | `[...]` | Array |
+| `b.field('key', value)` | `key: value` | Object field |
+| `b.local('name', value)` | `local name = value` | Local variable |
+| `b.binary('+', a, b)` | `a + b` | Binary expression |
+| `b.call(func, [args])` | `func(args)` | Function call |
+| `b.member(obj, 'prop')` | `obj.prop` | Member access |
+
+### Array Formatting Control
+
+Control whether arrays are formatted inline or multi-line:
+
+```typescript
+// Auto-detect (default): inline for simple values, multi-line for objects
+b.array([b.string('a'), b.string('b')])  // ["a", "b"]
+b.array([b.object([...])])                // [{\n  ...\n}]
+
+// Force multi-line (explicit control)
+b.array(
+  [b.string('dev'), b.string('staging'), b.string('prod')],
+  { multiline: true }
+)
+// Output:
+// [
+//   "dev",
+//   "staging",
+//   "prod",
+// ]
+
+// Force inline
+b.array([...], { multiline: false })  // [...]
+```
+
+**Array Formatting Options:**
+- `multiline: true` - Force multi-line format
+- `multiline: false` - Force inline format
+- `undefined` - Auto-detect based on element types (default)
+
+### Complete Example: ArgoCD AppProject
+
+See [appproject-template.jsonnet](appproject-template.jsonnet) for a complete example of generating a complex Jsonnet template programmatically.
+
+```typescript
+import { generate, Document } from '@hiscojs/jsonnet-updater';
+import * as b from '@hiscojs/jsonnet-updater/builders';
+
+const ast: Document = {
+  type: 'Document',
+  body: b.object(
+    [
+      b.field('apiVersion', b.string('argoproj.io/v1alpha1')),
+      b.field('kind', b.string('AppProject')),
+      b.field('metadata', b.object([
+        b.field('name', b.identifier('projectName')),
+        b.field('namespace', b.string('argocd')),
+      ])),
+      b.field('spec', b.object([
+        b.field(
+          'description',
+          b.binary('+', b.string('Project: '), b.identifier('projectName'))
+        ),
+        b.field('sourceRepos', b.array([b.string('*')])),
+        b.field(
+          'destinations',
+          b.array(
+            [
+              b.object([
+                b.field('server', b.identifier('clusterAddress')),
+                b.field('namespace', b.string('*')),
+              ]),
+            ],
+            { multiline: true }  // Explicit multi-line formatting
+          )
+        ),
+      ])),
+    ],
+    [
+      b.local('projectName', b.extVar('projectName')),
+      b.local('clusterAddress', b.extVar('clusterAddress')),
+    ]
+  ),
+};
+
+const result = generate(ast, { indent: '  ', trailingCommas: true });
+```
+
+### When to Use Programmatic Generation
+
+**✅ Use AST builders when:**
+- Creating Jsonnet files from scratch
+- Building templates dynamically from data
+- Need type-safe construction with validation
+- Generating consistent structures programmatically
+
+**✅ Use `updateJsonnet()` when:**
+- Updating existing Jsonnet files
+- Preserving comments and formatting
+- Making incremental changes to existing content
+
 ## Related Libraries
 
 - [@hiscojs/yaml-updater](https://www.npmjs.com/package/@hiscojs/yaml-updater) - YAML updates with comment preservation
