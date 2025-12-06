@@ -1,11 +1,13 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/src'],
-  testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
+  roots: ['<rootDir>/src-peggy'],
+  testMatch: ['**/__tests__/**/*.test.ts'],
   collectCoverageFrom: [
-    'src/**/*.ts',
-    '!src/**/*.test.ts',
-    '!src/**/*.spec.ts'
-  ]
+    'src-peggy/**/*.ts',
+    'src-peggy/**/*.js',
+    '!src-peggy/generated/**',
+    '!src-peggy/**/*.test.ts'
+  ],
+  coverageDirectory: 'coverage'
 };

@@ -1,15 +1,25 @@
 # Source files (only ship built dist/)
-src
+src-peggy
 *.test.ts
 *.spec.ts
+__tests__
 
 # Build configuration
 jest.config.js
 tsconfig.json
 
+# Grammar and development
+grammar-peggy
+examples-peggy
+scripts
+
+# Legacy code
+legacy
+
 # Development files
 example.ts
 .gitignore
+.git
 
 # Test coverage
 coverage
@@ -30,3 +40,6 @@ package-lock.json
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# CI/CD
+.github

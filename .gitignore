@@ -6,3 +6,9 @@ coverage
 .vscode
 .idea
 *.tsbuildinfo
+
+# Legacy regex implementation (archived)
+legacy/
+
+# Peggy generated parser
+src-peggy/generated/
