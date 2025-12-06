@@ -275,3 +275,6 @@ export {
   type JsonnetInstructions,
   type LocalDef,
 } from './helpers/object-to-ast';
+
+// Export patch API for updating existing Jsonnet files programmatically
+export { patchJsonnet } from './helpers/patch-jsonnet';

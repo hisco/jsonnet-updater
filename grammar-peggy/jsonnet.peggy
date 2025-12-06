@@ -47,13 +47,58 @@
 // ============================================================================
 
 Start
-  = _ header:DocumentHeader? _ expr:Expr _ {
+  = _ header:DocumentHeader? _ locals:TopLevelLocals? expr:Expr _ {
+      // If we have top-level locals, we need to wrap them with the expression
+      let body = expr;
+
+      // If expr is an Object and we have top-level locals, merge them
+      if (locals && locals.length > 0) {
+        if (expr.type === 'Object') {
+          // Merge top-level locals with object's locals
+          const existingLocals = expr.locals || [];
+          body = {
+            ...expr,
+            locals: [...locals, ...existingLocals]
+          };
+        } else {
+          // If expr is not an object, this is invalid Jsonnet
+          // But we'll wrap it for now - the user can handle validation
+          body = expr;
+        }
+      }
+
       return {
         type: 'Document',
         header: header,
-        body: expr,
+        body: body,
+        topLevelLocals: locals || undefined,
         loc: location()
       };
+    }
+
+TopLevelLocals
+  = first:TopLevelLocal rest:(_ TopLevelLocal)* _ {
+      return [first, ...rest.map(r => r[1])];
+    }
+
+TopLevelLocal
+  = "local" __ name:Identifier params:(_ FunctionParams)? _ "=" _ value:Expr _ ";" _ {
+      if (params) {
+        return {
+          type: 'LocalFunction',
+          name: name,
+          params: params[1],
+          body: value,
+          loc: location()
+        };
+      } else {
+        return {
+          type: 'LocalVariable',
+          name: name,
+          value: value,
+          loc: location()
+        };
+      }
     }
 
 // ============================================================================
